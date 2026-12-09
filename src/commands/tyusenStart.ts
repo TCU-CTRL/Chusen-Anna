@@ -23,26 +23,35 @@ export async function handleTyusenStart(
   env: Env,
   ctx: ExecutionContext,
 ): Promise<Response> {
+  // router がコマンドと判定済みなので、コマンド用の型として扱う
   const cmd = interaction as APIChatInputApplicationCommandInteraction;
   // コマンドはサーバー専用で登録しているので guild_id / member は必ずある
   const guildId = cmd.guild_id!;
+  // コマンドを打ったテキストチャンネル（セッションの保存キーになる）
   const channelId = cmd.channel_id;
+  // コマンドを打った人
   const userId = cmd.member!.user.id;
+  // `time:5` のような発表時間の指定（省略時は undefined）
   const defaultTimeMinutes = getIntegerOption(cmd, "time");
 
   // 注意: ここで例外が起きると followup が送られず、Discord 上は「考え中…」のまま止まる
   ctx.waitUntil((async () => {
+    // 実行者が今どの VC にいるかを Discord に問い合わせる
     const voiceState = await getVoiceState(env.DISCORD_TOKEN, guildId, userId);
+    // VC にいなければ、本人にだけエラーを送って終わる
     if (voiceState === null) {
       await sendEphemeralFollowup(env, cmd.token, errorNotInVoiceChannel());
       return;
     }
 
+    // セッションを新規作成する（既存セッションは上書きされて消える）
     const session = await createSession(
       env.SESSIONS, guildId, channelId, userId, defaultTimeMinutes, voiceState.channel_id ?? undefined,
     );
+    // 参加ボタン付きの Embed をチャンネルに送る（「考え中…」がこの内容に置き換わる）
     await sendFollowup(env, cmd.token, buildSessionEmbed(session));
   })());
 
+  // 3 秒ルールに間に合わせるため、まず「考え中…」だけを返す
   return createDeferredResponse();
 }

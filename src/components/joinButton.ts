@@ -32,24 +32,31 @@ async function toggleParticipation(
   comp: APIMessageComponentInteraction,
   env: Env,
 ): Promise<ToggleResult> {
-  // サーバー内のボタン操作なので member は必ずある
+  // ボタンを押した人。サーバー内のボタン操作なので member は必ずある
   const user = comp.member!.user;
+  // Bot アカウントは抽選対象にしない
   if (user.bot) {
     return { ok: false, message: errorBotCannotJoin() };
   }
 
+  // ボタンが置かれているサーバーとチャンネル（セッションの保存キー）
   const guildId = comp.guild_id!;
   const channelId = comp.channel_id;
+  // このチャンネルのセッションを読む
   const session = await getSession(env.SESSIONS, guildId, channelId);
+  // 終了済み・期限切れのセッションのボタンを押した場合
   if (session === null) {
     return { ok: false, message: errorSessionNotFound() };
   }
 
+  // すでに参加しているかどうかで、次の動作（取り消し / 参加）が決まる
   const alreadyJoined = user.id in session.participants;
+  // 参加済みなら取り消し、未参加なら参加。表示名はグローバル表示名 → ユーザー名の順で使う
   const updated = alreadyJoined
     ? await removeParticipant(env.SESSIONS, guildId, channelId, user.id)
     : await addParticipant(env.SESSIONS, guildId, channelId, user.id, user.global_name ?? user.username);
 
+  // joined は「今回の操作で参加した」なら true、「取り消した」なら false
   return { ok: true, session: updated, joined: !alreadyJoined };
 }
 
@@ -58,13 +65,16 @@ export async function handleJoinButtonOnSession(
   env: Env,
   _ctx: ExecutionContext,
 ): Promise<Response> {
+  // 参加 ⇄ 取り消しを切り替える
   const result = await toggleParticipation(interaction as APIMessageComponentInteraction, env);
+  // 失敗したら本人にだけエラーを返す
   if (!result.ok) {
     return createEphemeralResponse(result.message);
   }
 
-  // UpdateMessage（type 7）: ボタンが付いているメッセージ自体を書き換える
+  // 更新後の参加者一覧で Embed を作り直す
   const { embeds, components } = buildSessionEmbed(result.session);
+  // UpdateMessage（type 7）: ボタンが付いているメッセージ自体を書き換える
   return createJsonResponse({
     type: InteractionResponseType.UpdateMessage,
     data: { embeds, components },
@@ -76,10 +86,13 @@ export async function handleJoinButtonOnResult(
   env: Env,
   _ctx: ExecutionContext,
 ): Promise<Response> {
+  // 参加 ⇄ 取り消しを切り替える
   const result = await toggleParticipation(interaction as APIMessageComponentInteraction, env);
+  // 失敗したら本人にだけエラーを返す
   if (!result.ok) {
     return createEphemeralResponse(result.message);
   }
 
+  // 抽選結果の Embed は書き換えず、本人にだけ結果を伝える
   return createEphemeralResponse(result.joined ? joinedMessage() : leftMessage());
 }

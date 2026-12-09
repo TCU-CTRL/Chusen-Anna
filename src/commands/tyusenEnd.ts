@@ -18,18 +18,24 @@ export async function handleTyusenEnd(
   env: Env,
   _ctx: ExecutionContext,
 ): Promise<Response> {
+  // router がコマンドと判定済みなので、コマンド用の型として扱う
   const cmd = interaction as APIChatInputApplicationCommandInteraction;
   // コマンドはサーバー専用で登録しているので guild_id は必ずある
   const guildId = cmd.guild_id!;
+  // コマンドを打ったテキストチャンネル（セッションの保存キー）
   const channelId = cmd.channel_id;
 
+  // このチャンネルのセッションを読む
   const session = await getSession(env.SESSIONS, guildId, channelId);
+  // セッションが無ければ本人にだけエラーを返す
   if (session === null) {
     return createEphemeralResponse(errorNoSessionEnd());
   }
 
+  // KV からセッションを消す（サマリーは読み込み済みの session から作るので消しても問題ない）
   await deleteSession(env.SESSIONS, guildId, channelId);
 
+  // 結果サマリーを全員に見えるメッセージで返す
   return createJsonResponse({
     type: InteractionResponseType.ChannelMessageWithSource,
     data: { embeds: [buildSessionSummaryEmbed(session)] },

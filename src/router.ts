@@ -39,26 +39,36 @@ export async function routeInteraction(
   env: Env,
   ctx: ExecutionContext,
 ): Promise<Response> {
+  // Interaction の種類（コマンド / ボタン / その他）で分岐する
   switch (interaction.type) {
     case InteractionType.ApplicationCommand: {
+      // 実行されたコマンド名（例: "tyusen_pick"）を取り出す
       const name = (interaction as APIChatInputApplicationCommandInteraction).data.name;
+      // コマンド名に対応するハンドラを探す
       const handler = commandHandlers.get(name);
+      // 登録されていないコマンド（Discord 側の登録と食い違っている）ならエラーを返す
       if (!handler) {
         return createEphemeralResponse(`Unknown command: ${name}`);
       }
+      // 見つかったハンドラに処理を任せる
       return handler(interaction, env, ctx);
     }
 
     case InteractionType.MessageComponent: {
+      // 押されたボタンの custom_id を取り出す
       const customId = (interaction as APIMessageComponentInteraction).data.custom_id;
+      // custom_id に対応するハンドラを探す
       const handler = componentHandlers.get(customId);
+      // 知らない custom_id（古いバージョンのボタンなど）ならエラーを返す
       if (!handler) {
         return createEphemeralResponse(`Unknown component: ${customId}`);
       }
+      // 見つかったハンドラに処理を任せる
       return handler(interaction, env, ctx);
     }
 
     default:
+      // オートコンプリートなど、この Bot が使っていない種類
       return createEphemeralResponse("Unsupported interaction type");
   }
 }
