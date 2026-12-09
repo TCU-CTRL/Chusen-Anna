@@ -63,13 +63,12 @@ describe("SessionManager", () => {
       expect(session.creatorId).toBe(creatorId);
       expect(session.participants).toEqual({});
       expect(session.pickedUserIds).toEqual([]);
-      expect(session.messageId).toBe("");
       expect(session.createdAt).toBeTruthy();
       // Verify ISO 8601 format
       expect(new Date(session.createdAt).toISOString()).toBe(session.createdAt);
     });
 
-    it("persists the session to KV with TTL 3600", async () => {
+    it("persists the session to KV with TTL 14400 (4 hours)", async () => {
       await createSession(kv, guildId, channelId, creatorId);
 
       const stored = await kv.get(`session:${guildId}:${channelId}`, "json");

@@ -1,6 +1,18 @@
+/**
+ * セッションの保存・取得（Cloudflare KV）
+ *
+ * - キーは `session:{guildId}:{channelId}`。チャンネルごとにセッションは 1 つだけ。
+ * - 書き込むたびに TTL を延長する。最後の操作から SESSION_TTL_SECONDS 経つと
+ *   KV が自動で削除するので、/tyusen_end を忘れても残り続けない。
+ *
+ * 注意: 更新系は「読む → 書き換える → 丸ごと書き戻す」方式で、KV には
+ * トランザクションがない。ほぼ同時に 2 人がボタンを押すと、片方の更新が
+ * 上書きされて消えることがある（部活規模の利用では許容している）。
+ */
+
 import type { Session, Participant } from "./types";
 
-const TTL = 14400; // 4 hours
+const SESSION_TTL_SECONDS = 4 * 60 * 60;
 
 function kvKey(guildId: string, channelId: string): string {
   return `session:${guildId}:${channelId}`;
@@ -8,10 +20,11 @@ function kvKey(guildId: string, channelId: string): string {
 
 async function putSession(kv: KVNamespace, session: Session): Promise<void> {
   await kv.put(kvKey(session.guildId, session.channelId), JSON.stringify(session), {
-    expirationTtl: TTL,
+    expirationTtl: SESSION_TTL_SECONDS,
   });
 }
 
+/** 更新系の前提として、セッションが無ければ例外を投げる */
 async function requireSession(kv: KVNamespace, guildId: string, channelId: string): Promise<Session> {
   const session = await getSession(kv, guildId, channelId);
   if (session === null) {
@@ -20,6 +33,7 @@ async function requireSession(kv: KVNamespace, guildId: string, channelId: strin
   return session;
 }
 
+/** 新しいセッションを作る。同じチャンネルに既存セッションがあれば上書きされる */
 export async function createSession(
   kv: KVNamespace,
   guildId: string,
@@ -35,7 +49,6 @@ export async function createSession(
     createdAt: new Date().toISOString(),
     participants: {},
     pickedUserIds: [],
-    messageId: "",
     defaultTimeMinutes,
     voiceChannelId,
   };
@@ -43,6 +56,7 @@ export async function createSession(
   return session;
 }
 
+/** セッションを取得する。無い（未開始・終了済み・期限切れ）場合は null */
 export async function getSession(
   kv: KVNamespace,
   guildId: string,
@@ -69,6 +83,10 @@ export async function addParticipant(
   return session;
 }
 
+/**
+ * 参加を取り消す。
+ * 選出済みの人が取り消しても pickedUserIds からは消さない（選出記録は残す）。
+ */
 export async function removeParticipant(
   kv: KVNamespace,
   guildId: string,
@@ -81,6 +99,7 @@ export async function removeParticipant(
   return session;
 }
 
+/** 選出済みとして記録し、以降の抽選対象から外す */
 export async function markPicked(
   kv: KVNamespace,
   guildId: string,

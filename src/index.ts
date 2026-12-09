@@ -1,29 +1,38 @@
+/**
+ * Cloudflare Worker のエントリーポイント
+ *
+ * この Bot は常駐プロセスを持たない。Discord はコマンド実行やボタン操作のたびに
+ * この Worker の URL（Developer Portal の Interactions Endpoint URL）へ POST し、
+ * Worker はその HTTP レスポンスで応答する。
+ *
+ * 処理の流れ: 署名検証 → PING なら PONG → router.ts で各ハンドラへ振り分け
+ */
+
 import { verifyKey } from "discord-interactions";
 import { InteractionType, InteractionResponseType } from "discord-api-types/v10";
 import type { APIInteraction } from "discord-api-types/v10";
 import type { Env } from "./config/env";
 import { registerCommand, registerComponent, routeInteraction } from "./router";
 import { createJsonResponse } from "./utils/response";
-import { handleAnnaStart } from "./commands/annaStart";
-import { handleAnnaPick } from "./commands/annaPick";
-import { handleAnnaEnd } from "./commands/annaEnd";
-import { handleJoinButton, handleJoinButtonPick } from "./components/joinButton";
-import { handleEarlyPresent } from "./components/earlyPresentButton";
+import { handleTyusenStart } from "./commands/tyusenStart";
+import { handleTyusenPick } from "./commands/tyusenPick";
+import { handleTyusenEnd } from "./commands/tyusenEnd";
+import { handleJoinButtonOnSession, handleJoinButtonOnResult } from "./components/joinButton";
+import { handleEarlyPresentButton } from "./components/earlyPresentButton";
 import {
-  JOIN_CUSTOM_ID,
-  JOIN_PICK_CUSTOM_ID,
+  JOIN_ON_SESSION_CUSTOM_ID,
+  JOIN_ON_RESULT_CUSTOM_ID,
   PRESENT_EARLY_CUSTOM_ID,
-} from "./components/joinButtonRow";
+} from "./components/sessionButtons";
 
-// Register command handlers
-registerCommand("tyusen_start", handleAnnaStart);
-registerCommand("tyusen_pick", handleAnnaPick);
-registerCommand("tyusen_end", handleAnnaEnd);
+// コマンド名は scripts/register-commands.ts で Discord に登録した名前と一致させること
+registerCommand("tyusen_start", handleTyusenStart);
+registerCommand("tyusen_pick", handleTyusenPick);
+registerCommand("tyusen_end", handleTyusenEnd);
 
-// Register component handlers
-registerComponent(JOIN_CUSTOM_ID, handleJoinButton);
-registerComponent(JOIN_PICK_CUSTOM_ID, handleJoinButtonPick);
-registerComponent(PRESENT_EARLY_CUSTOM_ID, handleEarlyPresent);
+registerComponent(JOIN_ON_SESSION_CUSTOM_ID, handleJoinButtonOnSession);
+registerComponent(JOIN_ON_RESULT_CUSTOM_ID, handleJoinButtonOnResult);
+registerComponent(PRESENT_EARLY_CUSTOM_ID, handleEarlyPresentButton);
 
 export type { Env };
 
@@ -33,43 +42,33 @@ export default {
     env: Env,
     ctx: ExecutionContext,
   ): Promise<Response> {
-    // Only accept POST requests
     if (request.method !== "POST") {
       return new Response("Method Not Allowed", { status: 405 });
     }
 
-    // Read the raw body and signature headers
+    // Discord 以外からのリクエストを弾くため、Ed25519 署名を必ず検証する。
+    // 検証しないと Discord がエンドポイント登録を拒否し、定期的な抜き打ち検査でも無効化される。
+    // 署名は生のボディに対して計算されるので、JSON.parse より前にテキストのまま読む。
     const body = await request.text();
     const signature = request.headers.get("X-Signature-Ed25519");
     const timestamp = request.headers.get("X-Signature-Timestamp");
 
     if (!signature || !timestamp) {
-      return new Response("Bad Request", { status: 401 });
+      return new Response("Missing signature headers", { status: 401 });
     }
 
-    // Verify Ed25519 signature using discord-interactions
-    const isValid = await verifyKey(
-      body,
-      signature,
-      timestamp,
-      env.DISCORD_PUBLIC_KEY,
-    );
-
+    const isValid = await verifyKey(body, signature, timestamp, env.DISCORD_PUBLIC_KEY);
     if (!isValid) {
       return new Response("Invalid request signature", { status: 401 });
     }
 
-    // Parse the interaction
     const interaction: APIInteraction = JSON.parse(body);
 
-    // Handle PING (type 1) with PONG
+    // PING は Discord がエンドポイントの生存確認に送ってくるもの
     if (interaction.type === InteractionType.Ping) {
-      return createJsonResponse({
-        type: InteractionResponseType.Pong,
-      });
+      return createJsonResponse({ type: InteractionResponseType.Pong });
     }
 
-    // Delegate to router for all other interaction types
     return routeInteraction(interaction, env, ctx);
   },
 };

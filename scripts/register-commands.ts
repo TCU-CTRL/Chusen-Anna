@@ -1,4 +1,12 @@
+/**
+ * スラッシュコマンドを Discord に登録するスクリプト（`npm run register`）
+ *
+ * コマンドの名前・説明・オプションを変えたときだけ手動で実行する。Worker のデプロイとは別。
+ * サーバー単位（guild）で登録するので、反映は即時。
+ * PUT で一括上書きするため、ここに無いコマンドは Discord から削除される。
+ */
 import "dotenv/config";
+import { ApplicationCommandOptionType, ApplicationCommandType } from "discord-api-types/v10";
 
 const DISCORD_TOKEN = process.env.DISCORD_TOKEN;
 const DISCORD_APPLICATION_ID = process.env.DISCORD_APPLICATION_ID;
@@ -11,17 +19,18 @@ if (!DISCORD_TOKEN || !DISCORD_APPLICATION_ID || !DISCORD_GUILD_ID) {
   process.exit(1);
 }
 
+// name は src/index.ts の registerCommand と一致させること
 const commands = [
   {
     name: "tyusen_start",
-    type: 1,
+    type: ApplicationCommandType.ChatInput,
     description:
       "抽選セッションを開始します。参加ボタン付きのメッセージを送信します。",
     options: [
       {
         name: "time",
         description: "発表時間（分）。セッション内の全抽選にデフォルト適用",
-        type: 4,
+        type: ApplicationCommandOptionType.Integer,
         required: false,
         min_value: 1,
       },
@@ -29,20 +38,20 @@ const commands = [
   },
   {
     name: "tyusen_pick",
-    type: 1,
+    type: ApplicationCommandType.ChatInput,
     description: "参加表明者からランダムに抽選します。",
     options: [
       {
         name: "count",
         description: "抽選する人数（デフォルト: 1）",
-        type: 4,
+        type: ApplicationCommandOptionType.Integer,
         required: false,
         min_value: 1,
       },
       {
         name: "time",
         description: "発表時間（分）。省略時はセッションのデフォルト値を使用",
-        type: 4,
+        type: ApplicationCommandOptionType.Integer,
         required: false,
         min_value: 1,
       },
@@ -50,7 +59,7 @@ const commands = [
   },
   {
     name: "tyusen_end",
-    type: 1,
+    type: ApplicationCommandType.ChatInput,
     description: "抽選セッションを終了し、結果サマリーを表示します。",
   },
 ];

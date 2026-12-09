@@ -1,30 +1,37 @@
 /**
- * A participant in a pick session.
+ * 抽選セッションのデータ型
+ *
+ * セッションは「1 つのテキストチャンネルで行う 1 回の抽選会」を表し、
+ * KV に JSON としてそのまま保存される（保存処理は sessionManager.ts）。
  */
+
+/** 参加ボタンを押して抽選対象になった人 */
 export interface Participant {
   userId: string;
+  /** Embed に表示する名前（押した時点の表示名をそのまま保存する） */
   displayName: string;
-  /** ISO 8601 timestamp of when the user joined the session. */
+  /** 参加した日時（ISO 8601） */
   joinedAt: string;
 }
 
-/**
- * Represents a single pick session bound to a guild channel.
- */
+/** 1 チャンネル分の抽選セッション */
 export interface Session {
   guildId: string;
+  /** /tyusen_start を実行したテキストチャンネル。セッションの識別子を兼ねる */
   channelId: string;
+  /** /tyusen_start を実行した人 */
   creatorId: string;
-  /** ISO 8601 timestamp of session creation. */
+  /** セッション開始日時（ISO 8601） */
   createdAt: string;
-  /** userId → Participant mapping. */
+  /**
+   * 参加者一覧（userId → Participant）。
+   * 参加を取り消すとここから消える。選出済みかどうかは pickedUserIds で判定する。
+   */
   participants: Record<string, Participant>;
-  /** Picked user IDs in order of selection. */
+  /** 選出済みの userId（選ばれた順）。早め発表ボタンを押した人もここに入る */
   pickedUserIds: string[];
-  /** Discord message ID of the session embed (set by command handler). */
-  messageId: string;
-  /** Default presentation time in minutes for this session (optional). */
+  /** セッション全体の発表時間（分）。/tyusen_pick の time 指定で抽選ごとに上書きできる */
   defaultTimeMinutes?: number;
-  /** Voice channel ID where the session was started. */
+  /** /tyusen_start 実行者がいた VC。結果 Embed に VC 名を出すために使う */
   voiceChannelId?: string;
 }

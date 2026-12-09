@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { handleAnnaPick } from "../src/commands/annaPick";
+import { handleTyusenPick } from "../src/commands/tyusenPick";
 import { InteractionResponseType, InteractionType, ApplicationCommandOptionType } from "discord-api-types/v10";
 import type { APIInteraction } from "discord-api-types/v10";
 import type { Env } from "../src/config/env";
@@ -76,12 +76,11 @@ function makeSession(overrides: Partial<Session> = {}): Session {
       "user-c": { userId: "user-c", displayName: "UserC", joinedAt: new Date().toISOString() },
     },
     pickedUserIds: [],
-    messageId: "",
     ...overrides,
   };
 }
 
-describe("handleAnnaPick", () => {
+describe("handleTyusenPick", () => {
   const originalFetch = globalThis.fetch;
   let kv: ReturnType<typeof createKVMock>;
   let env: Env;
@@ -116,7 +115,7 @@ describe("handleAnnaPick", () => {
     );
 
     const interaction = makeAnnaPickInteraction();
-    const res = await handleAnnaPick(interaction, env, ctx);
+    const res = await handleTyusenPick(interaction, env, ctx);
     const json = await res.json();
 
     expect(json).toEqual({
@@ -134,7 +133,7 @@ describe("handleAnnaPick", () => {
     );
 
     const interaction = makeAnnaPickInteraction();
-    await handleAnnaPick(interaction, env, ctx);
+    await handleTyusenPick(interaction, env, ctx);
     await drainWaitUntil();
 
     const calls = vi.mocked(globalThis.fetch).mock.calls;
@@ -160,7 +159,7 @@ describe("handleAnnaPick", () => {
     );
 
     const interaction = makeAnnaPickInteraction();
-    await handleAnnaPick(interaction, env, ctx);
+    await handleTyusenPick(interaction, env, ctx);
     await drainWaitUntil();
 
     const calls = vi.mocked(globalThis.fetch).mock.calls;
@@ -183,7 +182,7 @@ describe("handleAnnaPick", () => {
     const interaction = makeAnnaPickInteraction([
       { name: "count", type: ApplicationCommandOptionType.Integer, value: 5 },
     ]);
-    await handleAnnaPick(interaction, env, ctx);
+    await handleTyusenPick(interaction, env, ctx);
     await drainWaitUntil();
 
     const calls = vi.mocked(globalThis.fetch).mock.calls;
@@ -203,7 +202,7 @@ describe("handleAnnaPick", () => {
     );
 
     const interaction = makeAnnaPickInteraction();
-    await handleAnnaPick(interaction, env, ctx);
+    await handleTyusenPick(interaction, env, ctx);
     await drainWaitUntil();
 
     const calls = vi.mocked(globalThis.fetch).mock.calls;
@@ -238,7 +237,7 @@ describe("handleAnnaPick", () => {
     const interaction = makeAnnaPickInteraction([
       { name: "count", type: ApplicationCommandOptionType.Integer, value: 2 },
     ]);
-    await handleAnnaPick(interaction, env, ctx);
+    await handleTyusenPick(interaction, env, ctx);
     await drainWaitUntil();
 
     const calls = vi.mocked(globalThis.fetch).mock.calls;
@@ -262,7 +261,7 @@ describe("handleAnnaPick", () => {
     );
 
     const interaction = makeAnnaPickInteraction();
-    await handleAnnaPick(interaction, env, ctx);
+    await handleTyusenPick(interaction, env, ctx);
     await drainWaitUntil();
 
     const updated = await kv.get("session:guild-1:channel-1", { type: "json" }) as Session;
@@ -280,7 +279,7 @@ describe("handleAnnaPick", () => {
     );
 
     const interaction = makeAnnaPickInteraction();
-    await handleAnnaPick(interaction, env, ctx);
+    await handleTyusenPick(interaction, env, ctx);
     await drainWaitUntil();
 
     const calls = vi.mocked(globalThis.fetch).mock.calls;

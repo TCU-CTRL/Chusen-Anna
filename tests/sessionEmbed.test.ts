@@ -14,7 +14,6 @@ function makeSession(overrides: Partial<Session> = {}): Session {
     createdAt: "2026-05-20T10:00:00.000Z",
     participants: {},
     pickedUserIds: [],
-    messageId: "m1",
     ...overrides,
   };
 }

@@ -1,11 +1,15 @@
-import {
-  InteractionResponseType,
-} from "discord-api-types/v10";
+/**
+ * Discord へ返す Interaction レスポンスの組み立て
+ *
+ * Discord はリクエストから 3 秒以内にレスポンスを受け取れないと失敗扱いにする。
+ * ここで作るレスポンスは、すべて Worker の fetch ハンドラから直接返すもの。
+ * 3 秒を超えそうな処理は createDeferredResponse で先に返し、本文は後から
+ * followup（discord/api.ts の createFollowup）で送る。
+ */
+
+import { InteractionResponseType, MessageFlags } from "discord-api-types/v10";
 import type { APIInteractionResponse } from "discord-api-types/v10";
 
-/**
- * Create a JSON Response with the correct Content-Type header.
- */
 export function createJsonResponse(
   body: APIInteractionResponse,
   status = 200,
@@ -17,8 +21,8 @@ export function createJsonResponse(
 }
 
 /**
- * Create a DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE (type 5) response.
- * Used when the bot needs time to process before sending the actual reply.
+ * 「考え中…」を表示させる応答（type 5）。
+ * これを返したあと、15 分以内なら followup で本文を送れる。
  */
 export function createDeferredResponse(): Response {
   return createJsonResponse({
@@ -27,31 +31,22 @@ export function createDeferredResponse(): Response {
 }
 
 /**
- * Create an ephemeral error response visible only to the invoking user.
- */
-export function createEphemeralErrorResponse(message: string): Response {
-  return createEphemeralResponse(message);
-}
-
-/**
- * Create an ephemeral message response visible only to the invoking user.
- * 抽選結果メッセージの参加ボタン等、メッセージ本体を上書きせずに
- * 本人だけへフィードバックを返したい場合に使う。
+ * 操作した本人にだけ見える新規メッセージ（ephemeral）。
+ * エラー通知や、既存メッセージを書き換えたくないときのフィードバックに使う。
  */
 export function createEphemeralResponse(message: string): Response {
   return createJsonResponse({
     type: InteractionResponseType.ChannelMessageWithSource,
     data: {
       content: message,
-      flags: 64, // EPHEMERAL
+      flags: MessageFlags.Ephemeral,
     },
   });
 }
 
 /**
- * Create a public message response (visible to everyone) as a NEW message.
- * ボタン押下時に既存メッセージを上書きせず、チャンネルへ公開告知したい
- * 場合（早め発表の告知など）に使う。
+ * チャンネルの全員に見える新規メッセージ。
+ * ボタンが付いた既存メッセージは書き換えずに、別メッセージで告知したいときに使う。
  */
 export function createPublicResponse(message: string): Response {
   return createJsonResponse({

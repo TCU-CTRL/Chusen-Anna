@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { handleEarlyPresent } from "../src/components/earlyPresentButton";
+import { handleEarlyPresentButton } from "../src/components/earlyPresentButton";
 import { InteractionResponseType, InteractionType, ComponentType } from "discord-api-types/v10";
 import type { APIInteraction } from "discord-api-types/v10";
 import type { Env } from "../src/config/env";
@@ -61,12 +61,11 @@ function makeSession(overrides: Record<string, any> = {}) {
     createdAt: new Date().toISOString(),
     participants: {},
     pickedUserIds: [],
-    messageId: "msg-1",
     ...overrides,
   };
 }
 
-describe("handleEarlyPresent", () => {
+describe("handleEarlyPresentButton", () => {
   let kv: ReturnType<typeof createKVMock>;
   let env: Env;
   let ctx: ExecutionContext;
@@ -88,7 +87,7 @@ describe("handleEarlyPresent", () => {
     });
     await kv.put("session:guild-1:channel-1", JSON.stringify(session));
 
-    const res = await handleEarlyPresent(makeInteraction(), env, ctx);
+    const res = await handleEarlyPresentButton(makeInteraction(), env, ctx);
     const json = await res.json();
 
     // Public new message (type 4, no ephemeral flag), never overwrites the button message
@@ -105,7 +104,7 @@ describe("handleEarlyPresent", () => {
   it("auto-joins a non-participant before marking them picked", async () => {
     await kv.put("session:guild-1:channel-1", JSON.stringify(makeSession()));
 
-    const res = await handleEarlyPresent(makeInteraction(), env, ctx);
+    const res = await handleEarlyPresentButton(makeInteraction(), env, ctx);
     const json = await res.json();
     expect(json.type).toBe(InteractionResponseType.ChannelMessageWithSource);
 
@@ -124,7 +123,7 @@ describe("handleEarlyPresent", () => {
     });
     await kv.put("session:guild-1:channel-1", JSON.stringify(session));
 
-    const res = await handleEarlyPresent(makeInteraction(), env, ctx);
+    const res = await handleEarlyPresentButton(makeInteraction(), env, ctx);
     const json = await res.json();
 
     expect(json.type).toBe(InteractionResponseType.ChannelMessageWithSource);
@@ -141,7 +140,7 @@ describe("handleEarlyPresent", () => {
       member: { user: { id: "bot-1", bot: true, global_name: "BotUser", username: "botuser" } },
     });
 
-    const res = await handleEarlyPresent(interaction, env, ctx);
+    const res = await handleEarlyPresentButton(interaction, env, ctx);
     const json = await res.json();
 
     expect(json.data.flags).toBe(64);
@@ -150,7 +149,7 @@ describe("handleEarlyPresent", () => {
   });
 
   it("returns ephemeral error when no session exists", async () => {
-    const res = await handleEarlyPresent(makeInteraction(), env, ctx);
+    const res = await handleEarlyPresentButton(makeInteraction(), env, ctx);
     const json = await res.json();
 
     expect(json.type).toBe(InteractionResponseType.ChannelMessageWithSource);

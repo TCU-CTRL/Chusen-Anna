@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getVoiceState, editOriginalResponse, createFollowup } from "../src/discord/api";
+import { getVoiceState, createFollowup } from "../src/discord/api";
 
 const DISCORD_BASE = "https://discord.com/api/v10";
 const BOT_TOKEN = "test-bot-token";
@@ -62,41 +62,6 @@ describe("Discord REST API client", () => {
 
       await expect(
         getVoiceState(BOT_TOKEN, "guild-1", "user-1"),
-      ).rejects.toThrow();
-    });
-  });
-
-  describe("editOriginalResponse", () => {
-    it("calls PATCH /webhooks/{appId}/{token}/messages/@original with JSON body", async () => {
-      vi.mocked(globalThis.fetch).mockResolvedValue(
-        new Response(JSON.stringify({}), { status: 200 }),
-      );
-
-      const body = { content: "Updated message" };
-      await editOriginalResponse(BOT_TOKEN, "app-1", "token-abc", body);
-
-      expect(globalThis.fetch).toHaveBeenCalledWith(
-        `${DISCORD_BASE}/webhooks/app-1/token-abc/messages/@original`,
-        {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bot ${BOT_TOKEN}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(body),
-        },
-      );
-    });
-
-    it("throws on error responses", async () => {
-      vi.mocked(globalThis.fetch).mockResolvedValue(
-        new Response("Bad Request", { status: 400 }),
-      );
-
-      await expect(
-        editOriginalResponse(BOT_TOKEN, "app-1", "token-abc", {
-          content: "test",
-        }),
       ).rejects.toThrow();
     });
   });

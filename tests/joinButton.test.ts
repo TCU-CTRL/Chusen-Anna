@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { handleJoinButton, handleJoinButtonPick } from "../src/components/joinButton";
+import { handleJoinButtonOnSession, handleJoinButtonOnResult } from "../src/components/joinButton";
 import { InteractionResponseType, InteractionType, ComponentType, ButtonStyle } from "discord-api-types/v10";
 import type { APIInteraction } from "discord-api-types/v10";
 import type { Env } from "../src/config/env";
@@ -65,12 +65,11 @@ function makeSession(overrides: Record<string, any> = {}) {
     createdAt: new Date().toISOString(),
     participants: {},
     pickedUserIds: [],
-    messageId: "msg-1",
     ...overrides,
   };
 }
 
-describe("handleJoinButton", () => {
+describe("handleJoinButtonOnSession", () => {
   let kv: ReturnType<typeof createKVMock>;
   let env: Env;
   let ctx: ExecutionContext;
@@ -91,7 +90,7 @@ describe("handleJoinButton", () => {
       },
     });
 
-    const res = await handleJoinButton(interaction, env, ctx);
+    const res = await handleJoinButtonOnSession(interaction, env, ctx);
     const json = await res.json();
 
     expect(json.type).toBe(InteractionResponseType.ChannelMessageWithSource);
@@ -101,7 +100,7 @@ describe("handleJoinButton", () => {
   it("returns ephemeral error when no session exists", async () => {
     const interaction = makeJoinInteraction();
 
-    const res = await handleJoinButton(interaction, env, ctx);
+    const res = await handleJoinButtonOnSession(interaction, env, ctx);
     const json = await res.json();
 
     expect(json.type).toBe(InteractionResponseType.ChannelMessageWithSource);
@@ -113,7 +112,7 @@ describe("handleJoinButton", () => {
     await kv.put("session:guild-1:channel-1", JSON.stringify(makeSession()));
 
     const interaction = makeJoinInteraction();
-    const res = await handleJoinButton(interaction, env, ctx);
+    const res = await handleJoinButtonOnSession(interaction, env, ctx);
     const json = await res.json();
 
     // Should return UPDATE_MESSAGE (type 7)
@@ -141,7 +140,7 @@ describe("handleJoinButton", () => {
     await kv.put("session:guild-1:channel-1", JSON.stringify(session));
 
     const interaction = makeJoinInteraction();
-    const res = await handleJoinButton(interaction, env, ctx);
+    const res = await handleJoinButtonOnSession(interaction, env, ctx);
     const json = await res.json();
 
     // Should return UPDATE_MESSAGE (type 7)
@@ -161,7 +160,7 @@ describe("handleJoinButton", () => {
         user: { id: "user-1", bot: false, global_name: "DisplayName", username: "rawuser" },
       },
     });
-    await handleJoinButton(interaction1, env, ctx);
+    await handleJoinButtonOnSession(interaction1, env, ctx);
     let session = await kv.get("session:guild-1:channel-1", { type: "json" });
     expect(session.participants["user-1"].displayName).toBe("DisplayName");
 
@@ -174,7 +173,7 @@ describe("handleJoinButton", () => {
         user: { id: "user-2", bot: false, global_name: null, username: "fallbackuser" },
       },
     });
-    await handleJoinButton(interaction2, env, ctx);
+    await handleJoinButtonOnSession(interaction2, env, ctx);
     session = await kv.get("session:guild-1:channel-1", { type: "json" });
     expect(session.participants["user-2"].displayName).toBe("fallbackuser");
   });
@@ -183,7 +182,7 @@ describe("handleJoinButton", () => {
     await kv.put("session:guild-1:channel-1", JSON.stringify(makeSession()));
 
     const interaction = makeJoinInteraction();
-    const res = await handleJoinButton(interaction, env, ctx);
+    const res = await handleJoinButtonOnSession(interaction, env, ctx);
     const json = await res.json();
 
     // Embed should contain participant info
@@ -199,7 +198,7 @@ describe("handleJoinButton", () => {
     await kv.put("session:guild-1:channel-1", JSON.stringify(makeSession()));
 
     const interaction = makeJoinInteraction();
-    const res = await handleJoinButton(interaction, env, ctx);
+    const res = await handleJoinButtonOnSession(interaction, env, ctx);
     const json = await res.json();
 
     expect(json.type).toBe(7);
@@ -210,7 +209,7 @@ describe("handleJoinButton", () => {
   });
 });
 
-describe("handleJoinButtonPick", () => {
+describe("handleJoinButtonOnResult", () => {
   let kv: ReturnType<typeof createKVMock>;
   let env: Env;
   let ctx: ExecutionContext;
@@ -235,7 +234,7 @@ describe("handleJoinButtonPick", () => {
     await kv.put("session:guild-1:channel-1", JSON.stringify(makeSession()));
 
     const interaction = makeJoinPickInteraction();
-    const res = await handleJoinButtonPick(interaction, env, ctx);
+    const res = await handleJoinButtonOnResult(interaction, env, ctx);
     const json = await res.json();
 
     // Must be a fresh ephemeral message (type 4), NOT UPDATE_MESSAGE (type 7)
@@ -250,7 +249,7 @@ describe("handleJoinButtonPick", () => {
     await kv.put("session:guild-1:channel-1", JSON.stringify(makeSession()));
 
     const interaction = makeJoinPickInteraction();
-    const res = await handleJoinButtonPick(interaction, env, ctx);
+    const res = await handleJoinButtonOnResult(interaction, env, ctx);
     const json = await res.json();
 
     expect(json.data.content).toContain("参加");
@@ -267,7 +266,7 @@ describe("handleJoinButtonPick", () => {
     await kv.put("session:guild-1:channel-1", JSON.stringify(session));
 
     const interaction = makeJoinPickInteraction();
-    const res = await handleJoinButtonPick(interaction, env, ctx);
+    const res = await handleJoinButtonOnResult(interaction, env, ctx);
     const json = await res.json();
 
     expect(json.data.flags).toBe(64);
@@ -280,7 +279,7 @@ describe("handleJoinButtonPick", () => {
       member: { user: { id: "bot-1", bot: true, global_name: "BotUser", username: "botuser" } },
     });
 
-    const res = await handleJoinButtonPick(interaction, env, ctx);
+    const res = await handleJoinButtonOnResult(interaction, env, ctx);
     const json = await res.json();
 
     expect(json.type).toBe(InteractionResponseType.ChannelMessageWithSource);
@@ -289,7 +288,7 @@ describe("handleJoinButtonPick", () => {
 
   it("returns ephemeral error when no session exists", async () => {
     const interaction = makeJoinPickInteraction();
-    const res = await handleJoinButtonPick(interaction, env, ctx);
+    const res = await handleJoinButtonOnResult(interaction, env, ctx);
     const json = await res.json();
 
     expect(json.type).toBe(InteractionResponseType.ChannelMessageWithSource);

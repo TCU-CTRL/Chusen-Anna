@@ -144,7 +144,6 @@ async function seedSession(
     createdAt: new Date().toISOString(),
     participants,
     pickedUserIds,
-    messageId: "",
   };
   await kv.put(
     `session:${GUILD_ID}:${CHANNEL_ID}`,

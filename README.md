@@ -39,6 +39,11 @@ VC にいる全員を自動で対象にするのではなく、「発表でき�
 5. 続けて `/tyusen_pick` で次の人を抽選（選ばれた人は除外される）
 6. `/tyusen_end` でセッション終了
 
+抽選結果のメッセージにも「参加する」「早めに発表する」ボタンが付きます。チャットが流れても、最新の結果から参加・取り消しができます。
+
+- **参加する**: 押すたびに参加 ⇄ 取り消しを切り替え
+- **早めに発表する**: 抽選を待たずに先に発表したい人用。押した人は選出済みになり、以降の抽選から外れる
+
 ### 発表時間の設定
 
 - `/tyusen_start time:5` でセッション全体のデフォルト発表時間を設定
@@ -51,10 +56,32 @@ VC にいる全員を自動で対象にするのではなく、「発表でき�
 |------|------|
 | ランタイム | Cloudflare Workers (無料枠) |
 | 言語 | TypeScript (strict mode) |
-| ストレージ | Cloudflare KV (セッション状態、TTL 1 時間で自動削除) |
+| ストレージ | Cloudflare KV (セッション状態、最後の操作から 4 時間で自動削除) |
 | Discord 連携 | HTTP Interactions Endpoint (Gateway 不使用) |
-| テスト | Vitest (136 テスト) |
+| テスト | Vitest |
 | CI/CD | GitHub Actions → wrangler deploy |
+
+## コードの読み方
+
+この Bot は常駐プロセスを持ちません。Discord はコマンドやボタン操作のたびに Worker へ HTTP POST し、Worker はそのレスポンスで応答します。
+
+```
+Discord ──POST──▶ src/index.ts         署名検証 / PING への応答
+                     └▶ src/router.ts   コマンド名・ボタンの custom_id で振り分け
+                          ├ commands/   /tyusen_start, /tyusen_pick, /tyusen_end
+                          └ components/ 参加ボタン、早め発表ボタン
+                               ├ session/sessionManager.ts  KV への保存・取得
+                               ├ session/draw.ts            抽選ルール（純粋関数）
+                               ├ discord/api.ts             Discord REST API 呼び出し
+                               ├ embeds/                    Embed の組み立て
+                               └ messages/annaMessages.ts   ユーザーに見える文言
+```
+
+読むときに知っておくと良い Discord の仕様:
+
+- **3 秒ルール**: Discord は 3 秒以内に応答が無いと失敗扱いにする。Discord API を呼ぶ `/tyusen_start` と `/tyusen_pick` は、先に「考え中…」(Deferred) を返し、`ctx.waitUntil` で処理を続けて、結果を followup で送る
+- **応答の 3 つの形**: 押されたメッセージを書き換える (UpdateMessage)、本人にだけ見せる (ephemeral)、全員に見える新規メッセージ。参加ボタンの custom_id が 2 種類あるのは、置かれた場所によって返し方を変えるため
+- **custom_id は変更しない**: 投稿済みのボタンに埋め込まれているため、変えると古いボタンが動かなくなる
 
 ## 環境構築
 

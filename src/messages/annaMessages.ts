@@ -1,17 +1,15 @@
 /**
- * アンナちゃんキャラクターメッセージ
+ * アンナちゃんのセリフ集
  *
- * 抽選結果・エラー・セッション開始のメッセージテンプレート関数。
- * Discord メンション形式 (<@userId>) を使用。
- *
- * Requirements: 7.1, 7.2, 7.3, 7.4
+ * ユーザーに見える文言はすべてここに集める（口調をそろえて、まとめて直せるように）。
+ * `<@userId>` は Discord のメンション記法で、表示時にユーザー名へ置き換わる。
  */
 
 // ---------------------------------------------------------------------------
-// Success messages
+// 抽選・告知
 // ---------------------------------------------------------------------------
 
-/** 1人抽選の成功メッセージ */
+/** 1 人を抽選したときの結果 */
 export function successMessageSingle(userId: string): string {
   return (
     "🎲 抽選アンナちゃんの出番です！\n" +
@@ -20,7 +18,7 @@ export function successMessageSingle(userId: string): string {
   );
 }
 
-/** 複数人抽選の成功メッセージ */
+/** 複数人を抽選したときの結果 */
 export function successMessageMultiple(userIds: string[]): string {
   const mentions = userIds.map((id) => `<@${id}> さん`).join("、");
   return (
@@ -30,7 +28,7 @@ export function successMessageMultiple(userIds: string[]): string {
   );
 }
 
-/** 早め発表の告知メッセージ（公開） */
+/** 早め発表ボタンを押した人の告知（全員に見える） */
 export function earlyPresentMessage(userId: string): string {
   return (
     "🙋 早めに発表したい人がいるみたいです！\n" +
@@ -38,27 +36,41 @@ export function earlyPresentMessage(userId: string): string {
   );
 }
 
+/** /tyusen_start で表示するセッション Embed の説明文 */
+export function sessionStartMessage(): string {
+  return "アンナちゃんの抽選タイム！参加する人はボタンを押してね！";
+}
+
+/** /tyusen_end で表示するサマリー Embed の説明文 */
+export function sessionEndMessage(): string {
+  return "抽選セッションが終了しました！おつかれさまでした！";
+}
+
 // ---------------------------------------------------------------------------
-// Error messages
+// 抽選結果メッセージ上の参加ボタンを押したときの返事（本人にだけ見える）
 // ---------------------------------------------------------------------------
 
-/** VC 未参加エラー */
+export function joinedMessage(): string {
+  return "✅ 参加しました！次の抽選対象になります。";
+}
+
+export function leftMessage(): string {
+  return "👋 参加を取り消しました。";
+}
+
+// ---------------------------------------------------------------------------
+// エラー（すべて本人にだけ見える）
+// ---------------------------------------------------------------------------
+
+/** /tyusen_start: 実行者が VC にいない */
 export function errorNotInVoiceChannel(): string {
   return (
-    "あれれ？ VCに入っている人が見つかりませんでした。\n" +
-    "VCに参加してから `/tyusen_pick` を実行してください。"
+    "あれれ？ まだVCに入っていないみたいです。\n" +
+    "VCに参加してから `/tyusen_start` を実行してください。"
   );
 }
 
-/** 参加表明者なしエラー */
-export function errorNoEligibleMembers(): string {
-  return (
-    "抽選できるメンバーがいませんでした。\n" +
-    "Bot以外のメンバーがVCにいるか確認してください。"
-  );
-}
-
-/** count 超過エラー */
+/** /tyusen_pick: count が、まだ選ばれていない人数より多い */
 export function errorCountTooLarge(availableCount: number): string {
   return (
     "その人数はちょっと多いみたいです。\n" +
@@ -66,7 +78,7 @@ export function errorCountTooLarge(availableCount: number): string {
   );
 }
 
-/** 全員選出済みエラー */
+/** /tyusen_pick: 参加者がいない、または全員選出済み */
 export function errorAllPicked(): string {
   return (
     "全員がもう選出済みです！\n" +
@@ -74,7 +86,7 @@ export function errorAllPicked(): string {
   );
 }
 
-/** /tyusen_pick 時のセッション不在エラー */
+/** /tyusen_pick: セッションが無い */
 export function errorNoSession(): string {
   return (
     "まだセッションが始まっていないみたいです。\n" +
@@ -82,29 +94,27 @@ export function errorNoSession(): string {
   );
 }
 
-/** 早め発表: すでに選出済みエラー */
-export function errorAlreadyPresenting(): string {
-  return "あなたはすでに発表対象になっています。順番をお待ちください。";
-}
-
-/** /tyusen_end 時のセッション不在エラー */
+/** /tyusen_end: セッションが無い */
 export function errorNoSessionEnd(): string {
   return "現在アクティブなセッションがありません。";
 }
 
-/** 予期しないエラー */
-export function errorUnexpected(): string {
-  return (
-    "ごめんなさい、抽選中にエラーが起きました。\n" +
-    "少し時間を置いてもう一度試してください。"
-  );
+/** ボタン: 押されたメッセージのセッションが終了済み・期限切れ */
+export function errorSessionNotFound(): string {
+  return "セッションが見つかりません。";
 }
 
-// ---------------------------------------------------------------------------
-// Session messages
-// ---------------------------------------------------------------------------
+/** 参加ボタン: Bot アカウントが押した */
+export function errorBotCannotJoin(): string {
+  return "Bot アカウントは参加できません。";
+}
 
-/** セッション開始メッセージ (/tyusen_start Embed 用) */
-export function sessionStartMessage(): string {
-  return "アンナちゃんの抽選タイム！参加する人はボタンを押してね！";
+/** 早め発表ボタン: Bot アカウントが押した */
+export function errorBotCannotPresent(): string {
+  return "Bot アカウントは発表できません。";
+}
+
+/** 早め発表ボタン: すでに選出済みの人が押した */
+export function errorAlreadyPresenting(): string {
+  return "あなたはすでに発表対象になっています。順番をお待ちください。";
 }

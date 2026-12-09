@@ -1,65 +1,50 @@
 /**
- * 早め発表ボタンハンドラ (custom_id "tyusen_present_early")
+ * 「早めに発表する」ボタンの処理
  *
- * 抽選を待たずに先に発表したい人向けのボタン。押した人を
- * - （未参加なら自動で参加させたうえで）選出済みとしてマークし、抽選プールから外す
- * - 公開メッセージで先に発表するよう告知する（新規メッセージなので既存 Embed を上書きしない）
- * すでに選出済みの人が押した場合は ephemeral でエラーを返す。
- *
- * Requirements: 2.1, 2.5, 5.1, 5.2, 5.3
+ * 抽選を待たずに自分から発表したい人向け。押した人を
+ * 1. 未参加なら参加者に加え（発表する = 参加とみなす）
+ * 2. 選出済みにして以降の抽選対象から外し
+ * 3. 全員に見える新規メッセージで「先に発表します」と告知する
  */
 
-import type { APIMessageComponentInteraction } from "discord-api-types/v10";
-import type { APIInteraction } from "../types/discord";
+import type { APIInteraction, APIMessageComponentInteraction } from "discord-api-types/v10";
 import type { Env } from "../config/env";
+import { createEphemeralResponse, createPublicResponse } from "../utils/response";
+import { getSession, addParticipant, markPicked } from "../session/sessionManager";
 import {
-  createEphemeralErrorResponse,
-  createPublicResponse,
-} from "../utils/response";
-import {
-  getSession,
-  addParticipant,
-  markPicked,
-} from "../session/sessionManager";
-import { earlyPresentMessage, errorAlreadyPresenting } from "../messages/annaMessages";
+  earlyPresentMessage,
+  errorAlreadyPresenting,
+  errorBotCannotPresent,
+  errorSessionNotFound,
+} from "../messages/annaMessages";
 
-export async function handleEarlyPresent(
+export async function handleEarlyPresentButton(
   interaction: APIInteraction,
   env: Env,
   _ctx: ExecutionContext,
 ): Promise<Response> {
   const comp = interaction as APIMessageComponentInteraction;
+  // サーバー内のボタン操作なので member は必ずある
   const user = comp.member!.user;
-
-  // 1. Bot チェック
   if (user.bot) {
-    return createEphemeralErrorResponse("Bot アカウントは発表できません。");
+    return createEphemeralResponse(errorBotCannotPresent());
   }
 
   const guildId = comp.guild_id!;
-  const channelId = comp.channel_id!;
-  const userId = user.id;
-  const displayName = user.global_name ?? user.username;
-
-  // 2. セッション存在チェック
+  const channelId = comp.channel_id;
   const session = await getSession(env.SESSIONS, guildId, channelId);
   if (session === null) {
-    return createEphemeralErrorResponse("セッションが見つかりません。");
+    return createEphemeralResponse(errorSessionNotFound());
   }
 
-  // 3. すでに選出済みなら二重発表を防ぐ
-  if (session.pickedUserIds.includes(userId)) {
-    return createEphemeralErrorResponse(errorAlreadyPresenting());
+  if (session.pickedUserIds.includes(user.id)) {
+    return createEphemeralResponse(errorAlreadyPresenting());
   }
 
-  // 4. 未参加なら自動で参加させる（発表する＝参加とみなす）
-  if (!(userId in session.participants)) {
-    await addParticipant(env.SESSIONS, guildId, channelId, userId, displayName);
+  if (!(user.id in session.participants)) {
+    await addParticipant(env.SESSIONS, guildId, channelId, user.id, user.global_name ?? user.username);
   }
+  await markPicked(env.SESSIONS, guildId, channelId, [user.id]);
 
-  // 5. 選出済みとしてマークし、以降の抽選対象から外す
-  await markPicked(env.SESSIONS, guildId, channelId, [userId]);
-
-  // 6. 公開メッセージで先に発表を促す（既存 Embed は上書きしない）
-  return createPublicResponse(earlyPresentMessage(userId));
+  return createPublicResponse(earlyPresentMessage(user.id));
 }

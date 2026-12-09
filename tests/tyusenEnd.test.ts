@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { handleAnnaEnd } from "../src/commands/annaEnd";
+import { handleTyusenEnd } from "../src/commands/tyusenEnd";
 import { InteractionResponseType, InteractionType } from "discord-api-types/v10";
 import type { APIInteraction } from "discord-api-types/v10";
 import type { Env } from "../src/config/env";
@@ -69,12 +69,11 @@ function makeSession(overrides: Record<string, any> = {}) {
       "user-b": { userId: "user-b", displayName: "Bob", joinedAt: new Date().toISOString() },
     },
     pickedUserIds: ["user-a"],
-    messageId: "",
     ...overrides,
   };
 }
 
-describe("handleAnnaEnd", () => {
+describe("handleTyusenEnd", () => {
   let kv: ReturnType<typeof createKVMock>;
   let env: Env;
   let ctx: ExecutionContext;
@@ -90,7 +89,7 @@ describe("handleAnnaEnd", () => {
 
   it("returns ephemeral error when no session exists", async () => {
     const interaction = makeAnnaEndInteraction();
-    const res = await handleAnnaEnd(interaction, env, ctx);
+    const res = await handleTyusenEnd(interaction, env, ctx);
     const json = await res.json();
 
     expect(json.type).toBe(InteractionResponseType.ChannelMessageWithSource);
@@ -104,7 +103,7 @@ describe("handleAnnaEnd", () => {
     await kv.put("session:guild-1:channel-1", JSON.stringify(session));
 
     const interaction = makeAnnaEndInteraction();
-    const res = await handleAnnaEnd(interaction, env, ctx);
+    const res = await handleTyusenEnd(interaction, env, ctx);
     const json = await res.json();
 
     // Should be type 4 (CHANNEL_MESSAGE_WITH_SOURCE) - visible to all
@@ -135,7 +134,7 @@ describe("handleAnnaEnd", () => {
     await kv.put("session:guild-1:channel-1", JSON.stringify(session));
 
     const interaction = makeAnnaEndInteraction();
-    const res = await handleAnnaEnd(interaction, env, ctx);
+    const res = await handleTyusenEnd(interaction, env, ctx);
     const json = await res.json();
 
     const embed = json.data.embeds[0];
@@ -153,7 +152,7 @@ describe("handleAnnaEnd", () => {
       guild_id: "guild-2",
       channel_id: "channel-2",
     });
-    const res = await handleAnnaEnd(interaction, env, ctx);
+    const res = await handleTyusenEnd(interaction, env, ctx);
     const json = await res.json();
 
     expect(json.type).toBe(InteractionResponseType.ChannelMessageWithSource);

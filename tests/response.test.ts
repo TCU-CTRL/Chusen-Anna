@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   createJsonResponse,
   createDeferredResponse,
-  createEphemeralErrorResponse,
+  createEphemeralResponse,
 } from "../src/utils/response";
 import { InteractionResponseType } from "discord-api-types/v10";
 
@@ -38,9 +38,9 @@ describe("Response utilities", () => {
     });
   });
 
-  describe("createEphemeralErrorResponse", () => {
+  describe("createEphemeralResponse", () => {
     it("returns a type 4 response with ephemeral flag (64)", async () => {
-      const res = createEphemeralErrorResponse("Something went wrong");
+      const res = createEphemeralResponse("Something went wrong");
       const json = await res.json();
 
       expect(res.status).toBe(200);

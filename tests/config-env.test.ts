@@ -9,9 +9,3 @@ describe("src/config/env.ts", () => {
   });
 });
 
-describe("src/types/discord.ts", () => {
-  it("exports InteractionHandler type (module loads)", async () => {
-    const mod = await import("../src/types/discord");
-    expect(mod).toBeDefined();
-  });
-});

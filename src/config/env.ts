@@ -1,22 +1,22 @@
 /**
- * Cloudflare Workers environment bindings.
+ * Worker に渡される環境変数とバインディング
  *
- * Secrets (DISCORD_PUBLIC_KEY, DISCORD_TOKEN) are managed via
- * `wrangler secret` and never committed to the repository.
+ * - DISCORD_* は `wrangler secret put` で登録する（リポジトリには置かない）
+ * - SESSIONS は wrangler.toml の [[kv_namespaces]] で紐づける
  */
 export interface Env {
-  /** Ed25519 public key for Discord interaction signature verification. */
+  /** Discord からのリクエストの署名検証に使う公開鍵 */
   DISCORD_PUBLIC_KEY: string;
 
-  /** Bot token used for Discord REST API calls. */
+  /** Discord REST API を呼ぶための Bot トークン */
   DISCORD_TOKEN: string;
 
-  /** Discord application (client) ID. */
+  /** Discord アプリケーション ID（followup の送信先 URL に使う） */
   DISCORD_APPLICATION_ID: string;
 
-  /** Target guild (server) ID for guild-scoped commands. */
+  /** コマンドを登録するサーバー ID（Worker 本体では未使用。登録スクリプトが使う） */
   DISCORD_GUILD_ID: string;
 
-  /** KV namespace binding for session state storage. */
+  /** セッションを保存する KV */
   SESSIONS: KVNamespace;
 }

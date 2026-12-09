@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { handleAnnaStart } from "../src/commands/annaStart";
+import { handleTyusenStart } from "../src/commands/tyusenStart";
 import { InteractionResponseType, InteractionType, ComponentType, ButtonStyle } from "discord-api-types/v10";
 import type { APIInteraction } from "discord-api-types/v10";
 import type { Env } from "../src/config/env";
@@ -36,7 +36,7 @@ function createKVMock(): KVNamespace & { _store: Map<string, string> } {
 
 const DISCORD_BASE = "https://discord.com/api/v10";
 
-function makeAnnaStartInteraction(overrides: Record<string, any> = {}): APIInteraction {
+function makeStartInteraction(overrides: Record<string, any> = {}): APIInteraction {
   return {
     type: InteractionType.ApplicationCommand,
     data: { name: "tyusen_start" },
@@ -60,7 +60,7 @@ function makeEnv(kv: KVNamespace): Env {
   };
 }
 
-describe("handleAnnaStart", () => {
+describe("handleTyusenStart", () => {
   const originalFetch = globalThis.fetch;
   let kv: ReturnType<typeof createKVMock>;
   let env: Env;
@@ -93,8 +93,8 @@ describe("handleAnnaStart", () => {
       new Response(JSON.stringify({ channel_id: "vc-1", user_id: "user-1" }), { status: 200 }),
     );
 
-    const interaction = makeAnnaStartInteraction();
-    const res = await handleAnnaStart(interaction, env, ctx);
+    const interaction = makeStartInteraction();
+    const res = await handleTyusenStart(interaction, env, ctx);
     const json = await res.json();
 
     expect(json).toEqual({
@@ -115,8 +115,8 @@ describe("handleAnnaStart", () => {
       new Response(JSON.stringify({}), { status: 200 }),
     );
 
-    const interaction = makeAnnaStartInteraction();
-    await handleAnnaStart(interaction, env, ctx);
+    const interaction = makeStartInteraction();
+    await handleTyusenStart(interaction, env, ctx);
     await drainWaitUntil();
 
     // Second fetch call should be the followup with ephemeral error
@@ -144,8 +144,8 @@ describe("handleAnnaStart", () => {
       new Response(JSON.stringify({}), { status: 200 }),
     );
 
-    const interaction = makeAnnaStartInteraction();
-    await handleAnnaStart(interaction, env, ctx);
+    const interaction = makeStartInteraction();
+    await handleTyusenStart(interaction, env, ctx);
     await drainWaitUntil();
 
     // Verify session was created in KV
@@ -176,7 +176,7 @@ describe("handleAnnaStart", () => {
     expect(actionRow.components[0].style).toBe(ButtonStyle.Primary);
   });
 
-  it("deletes existing session before creating a new one in the same channel", async () => {
+  it("replaces an existing session in the same channel with a fresh one", async () => {
     // Pre-populate an existing session
     const existingSession = {
       guildId: "guild-1",
@@ -185,7 +185,6 @@ describe("handleAnnaStart", () => {
       createdAt: new Date().toISOString(),
       participants: { "old-user": { userId: "old-user", displayName: "OldUser", joinedAt: new Date().toISOString() } },
       pickedUserIds: [],
-      messageId: "",
     };
     await kv.put("session:guild-1:channel-1", JSON.stringify(existingSession));
 
@@ -198,8 +197,8 @@ describe("handleAnnaStart", () => {
       new Response(JSON.stringify({}), { status: 200 }),
     );
 
-    const interaction = makeAnnaStartInteraction();
-    await handleAnnaStart(interaction, env, ctx);
+    const interaction = makeStartInteraction();
+    await handleTyusenStart(interaction, env, ctx);
     await drainWaitUntil();
 
     // Verify session was replaced (new creator, no participants)
@@ -217,11 +216,11 @@ describe("handleAnnaStart", () => {
       new Response(JSON.stringify({}), { status: 200 }),
     );
 
-    const interaction = makeAnnaStartInteraction({
+    const interaction = makeStartInteraction({
       guild_id: "my-guild",
       member: { user: { id: "my-user" } },
     });
-    await handleAnnaStart(interaction, env, ctx);
+    await handleTyusenStart(interaction, env, ctx);
     await drainWaitUntil();
 
     const [voiceUrl] = vi.mocked(globalThis.fetch).mock.calls[0];

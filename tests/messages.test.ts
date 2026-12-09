@@ -3,12 +3,10 @@ import {
   successMessageSingle,
   successMessageMultiple,
   errorNotInVoiceChannel,
-  errorNoEligibleMembers,
   errorCountTooLarge,
   errorAllPicked,
   errorNoSession,
   errorNoSessionEnd,
-  errorUnexpected,
   sessionStartMessage,
 } from "../src/messages/annaMessages";
 
@@ -65,17 +63,11 @@ describe("annaMessages", () => {
       const msg = errorNotInVoiceChannel();
       expect(msg).toContain("あれれ");
     });
-  });
 
-  describe("errorNoEligibleMembers", () => {
-    it("informs no eligible members", () => {
-      const msg = errorNoEligibleMembers();
-      expect(msg).toContain("メンバー");
-    });
-
-    it("mentions Bot exclusion", () => {
-      const msg = errorNoEligibleMembers();
-      expect(msg).toContain("Bot");
+    it("guides user to run /tyusen_start (the command that checks VC)", () => {
+      const msg = errorNotInVoiceChannel();
+      expect(msg).toContain("/tyusen_start");
+      expect(msg).not.toContain("/tyusen_pick");
     });
   });
 
@@ -110,18 +102,6 @@ describe("annaMessages", () => {
     it("informs no active session exists", () => {
       const msg = errorNoSessionEnd();
       expect(msg).toContain("セッション");
-    });
-  });
-
-  describe("errorUnexpected", () => {
-    it("asks user to retry later", () => {
-      const msg = errorUnexpected();
-      expect(msg).toContain("もう一度");
-    });
-
-    it("contains apologetic tone", () => {
-      const msg = errorUnexpected();
-      expect(msg).toContain("ごめんなさい");
     });
   });
 

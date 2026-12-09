@@ -1,43 +1,39 @@
+/**
+ * Interaction の振り分け
+ *
+ * Discord から届く Interaction を、種類ごとに登録済みのハンドラへ渡す。
+ * - スラッシュコマンド: コマンド名（例: "tyusen_start"）で探す
+ * - ボタン:             custom_id（例: "tyusen_join"）で探す
+ * 登録は index.ts で行う。
+ */
+
 import { InteractionType } from "discord-api-types/v10";
-import type { APIInteraction, APIChatInputApplicationCommandInteraction, APIMessageComponentInteraction } from "discord-api-types/v10";
+import type {
+  APIInteraction,
+  APIChatInputApplicationCommandInteraction,
+  APIMessageComponentInteraction,
+} from "discord-api-types/v10";
 import type { Env } from "./config/env";
-import type { InteractionHandler } from "./types/discord";
-import { createEphemeralErrorResponse } from "./utils/response";
+import { createEphemeralResponse } from "./utils/response";
 
-/**
- * Registry of command handlers keyed by command name.
- */
+/** 各コマンド・ボタンの処理。戻り値の Response がそのまま Discord への応答になる */
+export type InteractionHandler = (
+  interaction: APIInteraction,
+  env: Env,
+  ctx: ExecutionContext,
+) => Promise<Response>;
+
 const commandHandlers = new Map<string, InteractionHandler>();
-
-/**
- * Registry of component handlers keyed by custom_id prefix.
- */
 const componentHandlers = new Map<string, InteractionHandler>();
 
-/**
- * Register a handler for an application command.
- */
-export function registerCommand(
-  name: string,
-  handler: InteractionHandler,
-): void {
+export function registerCommand(name: string, handler: InteractionHandler): void {
   commandHandlers.set(name, handler);
 }
 
-/**
- * Register a handler for a message component interaction.
- */
-export function registerComponent(
-  customId: string,
-  handler: InteractionHandler,
-): void {
+export function registerComponent(customId: string, handler: InteractionHandler): void {
   componentHandlers.set(customId, handler);
 }
 
-/**
- * Route an interaction to the appropriate handler based on
- * InteractionType and command name or custom_id.
- */
 export async function routeInteraction(
   interaction: APIInteraction,
   env: Env,
@@ -45,28 +41,24 @@ export async function routeInteraction(
 ): Promise<Response> {
   switch (interaction.type) {
     case InteractionType.ApplicationCommand: {
-      const cmd = interaction as APIChatInputApplicationCommandInteraction;
-      const handler = commandHandlers.get(cmd.data.name);
+      const name = (interaction as APIChatInputApplicationCommandInteraction).data.name;
+      const handler = commandHandlers.get(name);
       if (!handler) {
-        return createEphemeralErrorResponse(
-          `Unknown command: ${cmd.data.name}`,
-        );
+        return createEphemeralResponse(`Unknown command: ${name}`);
       }
       return handler(interaction, env, ctx);
     }
 
     case InteractionType.MessageComponent: {
-      const comp = interaction as APIMessageComponentInteraction;
-      const handler = componentHandlers.get(comp.data.custom_id);
+      const customId = (interaction as APIMessageComponentInteraction).data.custom_id;
+      const handler = componentHandlers.get(customId);
       if (!handler) {
-        return createEphemeralErrorResponse(
-          `Unknown component: ${comp.data.custom_id}`,
-        );
+        return createEphemeralResponse(`Unknown component: ${customId}`);
       }
       return handler(interaction, env, ctx);
     }
 
     default:
-      return createEphemeralErrorResponse("Unsupported interaction type");
+      return createEphemeralResponse("Unsupported interaction type");
   }
 }

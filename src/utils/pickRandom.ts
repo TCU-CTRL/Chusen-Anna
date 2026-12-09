@@ -1,6 +1,10 @@
 /**
- * Fisher-Yates shuffle ベースで candidates から count 人を重複なしで選出する。
- * 入力配列は変更しない（immutable）。
+ * candidates から count 人を重複なしでランダムに選ぶ。入力配列は変更しない。
+ *
+ * 部分 Fisher-Yates シャッフル: 先頭 count 個だけをシャッフルして切り出す。
+ * どの組み合わせも同じ確率で選ばれる（全体をシャッフルするより速い）。
+ *
+ * @throws RangeError count が 1 以上の整数でない、または候補数を超えるとき
  */
 export function pickRandom<T>(
   candidates: readonly T[],
@@ -22,10 +26,9 @@ export function pickRandom<T>(
     );
   }
 
-  // Copy to avoid mutating the original
   const pool = [...candidates];
 
-  // Partial Fisher-Yates: only shuffle the first `count` positions
+  // i 番目に「i 以降からランダムに選んだ 1 人」を置いていく
   for (let i = 0; i < count; i++) {
     const j = i + Math.floor(Math.random() * (pool.length - i));
     [pool[i], pool[j]] = [pool[j], pool[i]];
